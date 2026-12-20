@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "pehle_poocho_assistant",
+      "front_man": "pehle_poocho",
+      "aliases": [
+        "pehle_poocho_assistant",
+        "pehle_poocho"
+      ],
+      "url": "pehle_poocho_assistant"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

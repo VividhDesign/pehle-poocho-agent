@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      # The agent files in web/ must match the manifest and the HOCON source.
+      - run: node scripts/build-agent.mjs --check
 
   deploy:
     if: github.event_name != 'pull_request'

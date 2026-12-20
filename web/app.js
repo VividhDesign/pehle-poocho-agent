@@ -2,6 +2,7 @@ import { analyze, segments, mergeVerdicts, ENGINE_VERSION } from './engine/analy
 import { t } from './i18n.js';
 import { EXAMPLES } from './examples.js';
 import { API_BASE } from './config.js';
+import { summarize, warningFor, knownScams, HELP } from './agent-core.js';
 
 // Pinned build of tesseract.js, loaded only when someone uploads a screenshot.
 const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
@@ -20,12 +21,12 @@ function el(tag, attrs = {}, ...kids) {
   return n;
 }
 
-let lang = localStorage.getItem('pp-lang') || (navigator.language?.toLowerCase().startsWith('hi') ? 'hi' : 'en');
+const inBrowser = typeof document !== 'undefined';
+let lang = (inBrowser && localStorage.getItem('pp-lang')) || (globalThis.navigator?.language?.toLowerCase().startsWith('hi') ? 'hi' : 'en');
 let last = null; // last engine result
 let ai = null; // last AI answer for `last`
 
 const status = (msg) => ($('status').textContent = msg || '');
-const firstSentence = (s) => s.split(/(?<=[.।!?])\s+/)[0];
 
 function applyLang() {
   document.documentElement.lang = lang;
@@ -109,14 +110,13 @@ function render() {
 
   $('advice').replaceChildren(...r.advice.map((a) => el('li', { text: a[lang] })));
 
-  const top = r.patterns[0];
-  $('share').hidden = !top;
-  if (top) {
-    const url = location.origin + location.pathname;
-    const text = t(lang, 'shareText', { name: top.name[lang].replace(/^"|"$/g, ''), why: firstSentence(top.why[lang]), url });
-    $('share').href = 'https://wa.me/?text=' + encodeURIComponent(text);
-  }
+  const warning = warningFor(r.text, lang, pageUrl());
+  $('share').hidden = !warning.ok;
+  if (warning.ok) $('share').href = warning.link;
 }
+
+// Outside a browser (tests), use the published address.
+const pageUrl = () => (globalThis.location ? location.origin + location.pathname : 'https://vividhdesign.github.io/pehle-poocho-agent/');
 
 function check() {
   const text = $('msg').value;
@@ -204,8 +204,51 @@ async function explain() {
   render();
 }
 
+// ---------------------------------------------------------------- the page object the assistant uses
+
+/**
+ * The page's own operations, for site-actions.js and site.js. The assistant calls the same
+ * check, render and share code as the buttons, so both follow one set of rules.
+ */
+export const App = {
+  page: {
+    /** The page as a visitor sees it now. */
+    getState() {
+      const shown = last ? summarize(last, lang) : null;
+      return {
+        page_language: lang,
+        message_box_chars: inBrowser ? $('msg').value.length : 0,
+        result_on_page: shown ? { verdict: shown.verdict, scams: shown.patterns.map((p) => p.name) } : null,
+        known_scam_types: knownScams(lang),
+        help: HELP,
+      };
+    },
+    /** Put a message in the box and check it, exactly as the Check button does. */
+    showCheck(text) {
+      if (typeof text !== 'string' || !text.trim()) {
+        return { ok: false, reason: 'The message is empty. Ask the visitor to paste the full message they received.', field: 'text' };
+      }
+      $('msg').value = text;
+      check();
+      return { ok: true, shown_on_page: true, ...summarize(last, lang) };
+    },
+    /** The WhatsApp warning the page's "Warn family" button would send for this message. */
+    warning(text, wantLang) {
+      return warningFor(text, wantLang || lang, pageUrl());
+    },
+    /** Open WhatsApp with the warning, as the page's button does. The visitor picks who gets it. */
+    openWarning(text, wantLang) {
+      const w = App.page.warning(text, wantLang);
+      if (!w.ok) return w;
+      window.open(w.link, '_blank', 'noopener');
+      return { ok: true, opened: 'WhatsApp share screen in a new tab; the visitor chooses the contact and presses send there', scam: w.scam, text: w.text };
+    },
+  },
+};
+
 // ---------------------------------------------------------------- wiring
 
+if (inBrowser) {
 $('check').addEventListener('click', check);
 $('msg').addEventListener('keydown', (e) => (e.ctrlKey || e.metaKey) && e.key === 'Enter' && check());
 $('msg').addEventListener('paste', (e) => {
@@ -227,3 +270,4 @@ $('lang').addEventListener('click', () => {
 });
 $('ver').textContent = 'engine ' + ENGINE_VERSION;
 applyLang();
+}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net https://*.onrender.com; img-src 'self' blob: data:; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net https://*.onrender.com https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://api.openai.com https://api.groq.com https://api.anthropic.com https://generativelanguage.googleapis.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Pehle Poocho: check a message before you act</title>
   <meta name="description" content="Paste a suspicious SMS or WhatsApp message in Hindi, English or Hinglish. See if it matches a known Indian scam, the exact words that gave it away, and what to do now.">
@@ -11,7 +11,10 @@
   <meta property="og:description" content="Check a scary or tempting message before you act. Hindi, English, Hinglish.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d3b8b'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'%3E%3F%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="assistant.css">
+  <link rel="agent-manifest" href="agent-manifest.json">
   <script type="module" src="app.js"></script>
+  <script type="module" src="site.js"></script>
 </head>
 <body>
   <a class="skip" href="#msg" data-i18n="pasteLabel">Paste the message</a>
@@ -82,6 +85,21 @@
       </div>
     </section>
 
+    <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Pehle Poocho</h2>
+      <p>Chat in Hindi, English or Hinglish. The assistant checks messages with the same rules engine as the button above, shows the proof on this page, and can open WhatsApp with a warning for your family.</p>
+      <p class="assistant-note">Your chat messages go to the AI provider you choose in the settings below, using your own key. You confirm before WhatsApp opens. The check above works without this.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
     <section class="card how">
       <h2 data-i18n="howTitle">How it works</h2>
       <ul>
@@ -95,7 +113,7 @@
 
   <footer class="foot">
     <p data-i18n="notGov">Not a government service. In an emergency call 1930.</p>
-    <p><a href="https://github.com/VividhDesign/pehle-poocho" target="_blank" rel="noopener" data-i18n="code">Source code and test results</a> · <span id="ver"></span></p>
+    <p><a href="https://github.com/VividhDesign/pehle-poocho-agent" target="_blank" rel="noopener" data-i18n="code">Source code and test results</a> · <span id="ver"></span></p>
   </footer>
 </body>
 </html>

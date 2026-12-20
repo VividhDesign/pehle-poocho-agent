@@ -1,0 +1,82 @@
+{
+  "brand": "Pehle Poocho Assistant",
+  "networks": [
+    {
+      "name": "pehle_poocho_assistant",
+      "front_man": "pehle_poocho",
+      "hocon": "./pehle_poocho_assistant.network.json",
+      "description": "Paste a scary or tempting message in Hindi, English or Hinglish. I check it against known Indian scams, show the proof and help you warn family. I never say a message is safe.",
+      "tags": [
+        "agentified-website",
+        "scam-check",
+        "india",
+        "hindi",
+        "fraud-prevention"
+      ],
+      "sample_queries": [
+        "Mujhe CBI officer ka call aaya, bol raha hai mere Aadhaar se money laundering hua hai aur video call pe rehna hai. Kya karun?",
+        "Check this: Dear Customer, your SBI YONO account will be blocked today. Update your PAN/KYC immediately: http://sbi-yono-kyc.xyz/update",
+        "Show this message on the page and help me warn my family on WhatsApp: Your electricity connection will be disconnected tonight at 9:30 pm. Call officer 98765 43210 immediately.",
+        "Is this number a fraudster? Can you block it and get my money back?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other sites may call the shared check_message read through the action bridge."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "pehle_poocho_assistant",
+    "front_man": "pehle_poocho",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1d3b8b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "pehle_poocho_assistant",
+        "front_man": "pehle_poocho",
+        "aliases": [
+          "pehle_poocho_assistant",
+          "pehle_poocho"
+        ],
+        "url": "pehle_poocho_assistant"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "check_message",
+      "show_check_on_page",
+      "get_site_info",
+      "warn_family_on_whatsapp"
+    ]
+  }
+}
