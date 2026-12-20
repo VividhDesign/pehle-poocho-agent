@@ -47,6 +47,22 @@
         "website_get_site_info",
         "website_warn_family_on_whatsapp"
       ]
+    },
+    {
+      "name": "website_check_message",
+      "toolbox": "website_check_message"
+    },
+    {
+      "name": "website_show_check_on_page",
+      "toolbox": "website_show_check_on_page"
+    },
+    {
+      "name": "website_get_site_info",
+      "toolbox": "website_get_site_info"
+    },
+    {
+      "name": "website_warn_family_on_whatsapp",
+      "toolbox": "website_warn_family_on_whatsapp"
     }
   ]
 }

@@ -92,6 +92,9 @@ test('the network fits the spec limits and names only the site actions', () => {
   const front = net.tools.find((t) => t.name === manifest.networks[0].front_man);
   assert.ok(front, 'front agent exists');
   assert.deepEqual([...front.tools].sort(), manifest.actions.agentTools.map((a) => 'website_' + a).sort());
+  for (const tool of front.tools) {
+    assert.deepEqual(net.tools.find((t) => t.name === tool), { name: tool, toolbox: tool }, `toolbox entry for ${tool}`);
+  }
   let text = front.instructions;
   for (const [k, v] of Object.entries(net.commondefs.replacement_strings)) text = text.replaceAll(`{${k}}`, v);
   assert.ok(text.length < 5000, `instructions are ${text.length} chars`);

@@ -43,6 +43,17 @@ for (const net of manifest.networks) {
   if (JSON.stringify(network.metadata.sample_queries) !== JSON.stringify(net.sample_queries)) {
     throw new Error(`${net.name}: manifest sample_queries differ from the HOCON metadata`);
   }
+  // Each website_<action> tool an agent lists gets a toolbox entry at the end of the
+  // tools list, as the spec's build_network.mjs adds it; the runtime needs it.
+  const defined = new Set(network.tools.map((t) => t.name));
+  const listed = network.tools.flatMap((t) => t.tools || []);
+  for (const name of [...new Set(listed)]) {
+    if (defined.has(name) || !name.startsWith('website_')) continue;
+    if (!manifest.actions.agentTools.includes(name.slice('website_'.length))) {
+      throw new Error(`${name} is listed, but agent-manifest.json actions.agentTools has no ${name.slice(8)}`);
+    }
+    network.tools.push({ name, toolbox: name });
+  }
   files[net.hocon.replace(/^\.\//, '')] = network;
 }
 files['agent-mcp.json'] = manifest.agent_mcp;
