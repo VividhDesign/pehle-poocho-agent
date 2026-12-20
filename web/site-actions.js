@@ -15,7 +15,7 @@ const TEXT = {
 const LANG = {
   type: 'string',
   enum: ['en', 'hi'],
-  description: 'Language for scam names, reasons and advice: "hi" when the visitor writes Hindi or Hinglish, else "en".',
+  description: 'Language for scam names, reasons and advice: "hi" only when the visitor writes in Devanagari script, else "en" (also for Hinglish in Latin letters).',
 };
 
 class SiteActions {
