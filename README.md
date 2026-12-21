@@ -74,7 +74,7 @@ The second held-out set is deliberately hard: SMS-speak, scams that quote safety
 |---|---|
 | Rules engine: 24 patterns, 9 signals, Hindi/English/Hinglish | Done, 19 tests |
 | Web app: check, highlight, sources, next steps, WhatsApp share | Done |
-| Assistant (Open Agentic Web spec): 4 site actions, confirm before WhatsApp, shared bridge check | Done, 8 tests; not yet tried by people with real models |
+| Assistant (Open Agentic Web spec): 4 site actions, confirm before WhatsApp, shared bridge check | Done, 9 tests; not yet tried by people with real models |
 | Screenshot OCR (Hindi + English) | Done; first use downloads about 6 MB, and it is slow on old phones |
 | AI explanation with injection guard | Done; free-tier API, so it may be busy |
 | Real-message evaluation | Not done. Needs consented, anonymised messages |
