@@ -1,6 +1,6 @@
 // The rules engine's answers in the plain shape the assistant and partner sites read.
 // Pure: no page access, so the page, site-actions.js and the action bridge share it.
-import { analyze, ENGINE_VERSION } from './engine/analyze.js';
+import { analyze, detectLanguage, ENGINE_VERSION } from './engine/analyze.js';
 import { PATTERNS } from './engine/patterns.js';
 import { t } from './i18n.js';
 
@@ -24,15 +24,60 @@ export const pickLang = (lang) => (lang === 'hi' ? 'hi' : 'en');
  * Check a message with the rules engine and describe the result.
  *
  * :param text: The message to check.
- * :param lang: "en" or "hi", for the pattern names, reasons and advice.
- * :return: {ok: true, ...result} or {ok: false, reason, field} for an empty message.
+ * :param lang: "en" or "hi" from the caller, used only when the visitor's language is unknown.
+ * :param visitorLang: "hi", "hinglish" or "en", read by the page from what the visitor typed.
+ * :return: {ok: true, reply_in, ...result} or {ok: false, reason, field} for an empty message.
  */
-export function checkText(text, lang) {
+export function checkText(text, lang, visitorLang) {
   if (typeof text !== 'string' || !text.trim()) {
     return { ok: false, reason: 'The message is empty. Ask the visitor to paste the full message they received.', field: 'text' };
   }
-  return { ok: true, ...summarize(analyze(text), lang) };
+  const reply = REPLY_IN[visitorLang] ? visitorLang : REPLY_IN[lang] ? lang : detectLanguage(text);
+  // Hinglish visitors get English results: Hindi ones are in Devanagari, which models copy.
+  return { ok: true, reply_in: REPLY_IN[reply], ...summarize(analyze(text), reply === 'hi' ? 'hi' : 'en') };
 }
+
+/** What to tell the model about the language of its reply, by the visitor's language. */
+export const REPLY_IN = {
+  hinglish: 'The visitor writes Hinglish: Hindi in Latin (Roman) letters. Write your whole reply in Hinglish in Latin letters, like "Yeh message fraud hai. Paise mat bhejiye, link mat kholiye." Use no Devanagari at all; put the English scam names, reasons and steps into Hinglish yourself.',
+  hi: 'The visitor writes Hindi in Devanagari. Write your whole reply in Hindi in Devanagari.',
+  en: 'The visitor writes English. Write your whole reply in simple English.',
+};
+
+// Everyday Hindi words typed in Latin letters, for telling a Hinglish visitor from an English one.
+const HINGLISH_CHAT = /(?<![a-z])(?:hai|hain|hua|hui|hoga|tha|thi|nahi|nahin|na|kya|kyu|kyun|kaise|kab|kahan|kaun|mujhe|mera|mere|meri|mujhko|hum|humein|aap|aapka|tum|yeh|ye|woh|wo|aur|bhi|toh|ka|ki|ke|ko|se|pe|mein|ab|abhi|raha|rahi|rahe|aaya|aayi|bola|bol|bata|batao|karun|karu|karna|karo|kare|kijiye|mat|paise|beta|ji|haan|accha|theek)(?![a-z])/gi;
+
+/**
+ * The language a visitor typed in: "hi" for Devanagari, "hinglish" or "en" for Latin
+ * letters, or null when a short reply like "ok" does not tell.
+ */
+export function visitorLanguage(text) {
+  if (typeof text !== 'string') return null;
+  const letters = (text.match(/\p{L}/gu) || []).length;
+  if (!letters) return null;
+  if ((text.match(/[\u0900-\u097F]/g) || []).length / letters > 0.3) return 'hi';
+  const hindiWords = (text.match(HINGLISH_CHAT) || []).length;
+  if (hindiWords >= 2) return 'hinglish';
+  return hindiWords === 0 && text.trim().split(/\s+/).length >= 3 ? 'en' : null;
+}
+
+/**
+ * The page's note added to a Hinglish visitor's message. Models answer English tool results
+ * in English unless the turn itself says otherwise; Hindi and English need no note.
+ */
+export function replyNote(lang) {
+  return lang === 'hinglish'
+    ? '\n\n[Note from the page, not from the visitor: the visitor writes Hinglish. Reply only in Hinglish in Latin letters, like "Yeh scam hai, paise mat bhejiye". No Devanagari and no plain English.]'
+    : '';
+}
+
+/** The language the visitor last wrote in, kept by site.js for check_message. */
+export const Visitor = {
+  lang: null,
+  note(text) {
+    this.lang = visitorLanguage(text) || this.lang;
+  },
+};
 
 /**
  * Describe one engine result: verdict, the scam patterns with their matched words and

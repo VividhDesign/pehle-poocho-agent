@@ -3,6 +3,7 @@
 // The page needs the mount markup from assistant-section.html.
 // reviewDetails() asks the page object for the exact warning WhatsApp will get.
 import { App } from "./app.js";
+import { Visitor, replyNote } from "./agent-core.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -32,6 +33,20 @@ export class AssistantMount {
   };
 
   /**
+   * Note the language of each message the visitor types, so check_message can tell the
+   * model which language and script to answer in, and add the page's reply note for Hinglish.
+   * Button presses (interactions) pass through unchanged.
+   */
+  static listenForLanguage(engine) {
+    const runTurn = engine.runTurn.bind(engine);
+    engine.runTurn = (userText, options = {}) => {
+      if (options.interaction || typeof userText !== "string") return runTurn(userText, options);
+      Visitor.note(userText);
+      return runTurn(userText + replyNote(Visitor.lang), options);
+    };
+  }
+
+  /**
    * Boot the runtime and report the result in the status line.
    *
    * :return: The runtime engine, or null when boot failed.
@@ -47,6 +62,7 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
+      AssistantMount.listenForLanguage(booted.engine);
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;

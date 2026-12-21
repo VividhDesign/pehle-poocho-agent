@@ -4,7 +4,7 @@
 // Every action wraps code the page already uses (app.js, agent-core.js), so the assistant
 // and the buttons follow one set of rules. Refusals return {ok: false, reason, field}.
 import { App } from './app.js';
-import { checkText } from './agent-core.js';
+import { checkText, Visitor } from './agent-core.js';
 
 const TEXT = {
   type: 'string',
@@ -15,7 +15,7 @@ const TEXT = {
 const LANG = {
   type: 'string',
   enum: ['en', 'hi'],
-  description: 'Language for scam names, reasons and advice: "hi" only when the visitor writes in Devanagari script, else "en" (also for Hinglish in Latin letters).',
+  description: 'Language for the WhatsApp warning or, when the page cannot tell the visitor\'s language, for the results: "hi" for Hindi, else "en".',
 };
 
 class SiteActions {
@@ -29,10 +29,10 @@ class SiteActions {
   static checkMessageAction() {
     return {
       name: 'check_message',
-      description: 'Check a suspicious message with Pehle Poocho\'s rules engine (24 known Indian scam scripts in Hindi, English and Hinglish). Returns the verdict (scam_likely, suspicious or no_known_pattern), each matched scam with why it is a scam, the exact words that matched and official government warnings, other warning signs, and what to do now. Changes nothing on the page. Call it for every message the visitor wants checked; never judge a message without it.',
+      description: 'Check a suspicious message with Pehle Poocho\'s rules engine (24 known Indian scam scripts in Hindi, English and Hinglish). Returns reply_in, the language to answer in, then the verdict (scam_likely, suspicious or no_known_pattern), each matched scam with why it is a scam, the exact words that matched and official government warnings, other warning signs, and what to do now. Changes nothing on the page. Call it for every message the visitor wants checked; never judge a message without it.',
       effect: 'read',
       inputSchema: { type: 'object', additionalProperties: false, required: ['text'], properties: { text: TEXT, lang: LANG } },
-      execute: (args) => checkText(args.text, args.lang),
+      execute: (args) => checkText(args.text, args.lang, Visitor.lang),
     };
   }
 

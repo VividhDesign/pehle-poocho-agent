@@ -103,3 +103,35 @@ test('the network fits the spec limits and names only the site actions', () => {
   assert.deepEqual(net.metadata.sample_queries, manifest.networks[0].sample_queries);
   assert.ok(net.metadata.sample_queries.length >= 4 && net.metadata.sample_queries.length <= 6);
 });
+
+test('a Hinglish visitor gets English results and an instruction to reply in Latin letters', async () => {
+  const core = await load('agent-core.js');
+  const q = 'Mujhe CBI officer ka call aaya, bol raha hai mere Aadhaar se money laundering hua hai aur video call pe rehna hai. Kya karun?';
+  assert.equal(core.visitorLanguage(q), 'hinglish');
+  assert.equal(core.visitorLanguage(ARREST), 'hi');
+  assert.equal(core.visitorLanguage('Is this message a scam or not?'), 'en');
+  assert.equal(core.visitorLanguage('ok'), null);
+
+  const { AssistantMount } = await load('site.js');
+  const seen = [];
+  const engine = { runTurn: async (text, options) => seen.push([text, options]) };
+  AssistantMount.listenForLanguage(engine);
+  await engine.runTurn(q);
+  await engine.runTurn('Confirm', { interaction: { action: 'confirm' } });
+  await engine.runTurn('ok');
+  assert.equal(seen.length, 3);
+  assert.equal(core.Visitor.lang, 'hinglish');
+  assert.match(seen[0][0], /^Mujhe CBI.*Kya karun\?\n\n\[Note from the page.*Hinglish in Latin letters/s);
+  assert.equal(seen[1][0], 'Confirm', 'button presses pass through unchanged');
+
+  const r = await actions.check_message.execute({ text: q, lang: 'hi' });
+  assert.match(r.reply_in, /Hinglish in Latin letters/);
+  assert.equal(r.verdict, 'scam_likely');
+  assert.ok(!/[\u0900-\u097F]/.test(JSON.stringify(r.patterns) + r.what_to_do_now.join(' ')), 'no Devanagari to copy');
+
+  core.Visitor.note(ARREST);
+  const h = await actions.check_message.execute({ text: q, lang: 'en' });
+  assert.match(h.reply_in, /Devanagari/);
+  assert.match(h.patterns[0].name, /[\u0900-\u097F]/);
+  core.Visitor.lang = null;
+});
